@@ -1,0 +1,12 @@
+## Archivo de prueba para que grafana busque archivos .json en esta carpeta
+apiVersion: 1
+
+providers:
+  - name: 'Default'
+    orgId: 1
+    folder: ''
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/dashboards

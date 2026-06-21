@@ -1,0 +1,53 @@
+#                                    __   __  __
+#                                    \ \ / / / /
+#                                     \ V / / /
+#                                      \_/  \/
+#
+#                                    V E C T O R
+#                                   Configuration
+#
+# ------------------------------------------------------------------------------
+# Website: https://vector.dev
+# Docs: https://vector.dev/docs
+# Chat: https://chat.vector.dev
+# ------------------------------------------------------------------------------
+
+# Change this to use a non-default directory for Vector data storage:
+# data_dir: "/var/lib/vector"
+
+sources:
+  system_logs:
+    type: journald
+    include_matches:
+      SYSLOG_IDENTIFIER: ["tailscaled"]
+    current_boot_only: true
+
+transforms:
+  only_tailscaled:
+    type: remap
+    inputs:
+      - system_logs
+    source: |
+      . = {
+        "timestamp": .timestamp,
+        "user_uid": ._UID,
+        "process": ._SYSTEMD_UNIT || .SYSLOG_IDENTIFIER || "tailscaled.service",
+        "message_info": .message,
+        "node_id": "{client_id}",
+        "priority": .PRIORITY
+      }
+
+
+sinks:
+  http:
+    type: http
+    inputs:
+      - only_tailscaled
+    uri: http://{backend_ip}/vector/ingest/
+    method: post
+    encoding:
+      codec: json
+    compression: gzip
+    batch:
+      max_events: 50
+      timeout_secs: 5

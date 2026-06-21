@@ -1,0 +1,29 @@
+[sources.http_source]
+type = "http_server"
+address = "0.0.0.0:9000"
+path = "/ingest"
+encoding = "json"
+
+
+[transforms.parse_message]
+type = "remap"
+inputs = ["http_source"]
+source = '''
+if exists(.message) {
+    parsed, err = parse_json(.message)
+    if err == null {
+        . = parsed
+    }
+}
+'''
+
+
+[sinks.fastapi_sink]
+type = "http"
+inputs = ["parse_message"]
+uri = "http://backend:8000/api/logs"
+method = "post"
+encoding.codec = "json"
+encoding.framing.method = "json_array" ## Send logs as a JSON array
+batch.timeout_secs = 10 ## Wait up to 10 seconds if fewer than 200 logs accumulate
+batch.max_events = 200 ## Batch up to 200 events

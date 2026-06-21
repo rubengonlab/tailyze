@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB_Tailscale
+    type: influxdb
+    uid: influx_tailscale_tfg
+    access: proxy
+    url: http://influxdb:8086
+    jsonData:
+      version: Flux
+      organization: udc
+      defaultBucket: tailscale_metrics
+      httpMode: GET
+    secureJsonData:
+      token: ${INFLUX_TOKEN}
+    editable: true
